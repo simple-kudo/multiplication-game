@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplication Helper — See it, solve it</title>
+<style>
+  :root{
+    --ink:#1e293b;
+    --indigo:#4f46e5;
+    --indigo-soft:#eef2ff;
+    --indigo-line:#c7d2fe;
+    --green:#059669;
+    --red:#dc2626;
+    --amber:#d97706;
+
+    --tier-a:#a5b4fc;
+    --tier-b:#6366f1;
+    --tier-c:#4338ca;
+    --tier-glow:rgba(99,102,241,0);
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+
+  html{ height:100%; }
+
+  body{
+    --bg-top:#e0e7ff;
+    --bg-bottom:#f8fafc;
+    --flame-opacity:0;
+    --flame-flicker-speed:3s;
+    --ember-opacity:0;
+    --flame-1:transparent;
+    --flame-2:transparent;
+    --flame-3:transparent;
+    --flame-4:transparent;
+    --ember-color:transparent;
+    --card-heat-glow:transparent;
+
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    transition:background .6s ease;
+    overflow-x:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  body::before{
+    content:'';
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    opacity:var(--flame-opacity);
+    transition:opacity .6s ease;
+    background:
+      radial-gradient(ellipse 100% 55% at 15% 108%, var(--flame-1), transparent 62%),
+      radial-gradient(ellipse 110% 60% at 50% 112%, var(--flame-2), transparent 65%),
+      radial-gradient(ellipse 100% 55% at 85% 108%, var(--flame-3), transparent 62%),
+      radial-gradient(ellipse 65% 40% at 50% 102%, var(--flame-4), transparent 70%);
+    animation:flameFlicker var(--flame-flicker-speed) ease-in-out infinite alternate;
+  }
+
+  @keyframes flameFlicker{
+    0%   { transform:translateY(0)      scale(1.00, 1.00); filter:brightness(1.00) saturate(1.0); }
+    18%  { transform:translateY(-12px)  scale(1.03, 1.06); filter:brightness(1.22) saturate(1.15); }
+    35%  { transform:translateY(-4px)   scale(0.98, 1.02); filter:brightness(0.92) saturate(0.95); }
+    55%  { transform:translateY(-18px)  scale(1.05, 1.09); filter:brightness(1.30) saturate(1.2); }
+    72%  { transform:translateY(-8px)   scale(1.01, 1.04); filter:brightness(1.10) saturate(1.1); }
+    88%  { transform:translateY(-14px)  scale(1.02, 1.05); filter:brightness(1.18) saturate(1.05); }
+    100% { transform:translateY(-2px)   scale(1.00, 1.00); filter:brightness(1.00) saturate(1.0); }
+  }
+
+  body::after{
+    content:'';
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    opacity:var(--ember-opacity);
+    transition:opacity .6s ease;
+    background-image:
+      radial-gradient(circle, var(--ember-color) 1.5px, transparent 2px),
+      radial-gradient(circle, var(--ember-color) 1px,   transparent 1.5px),
+      radial-gradient(circle, var(--ember-color) 2px,   transparent 2.5px);
+    background-size:60px 60px, 100px 100px, 180px 180px;
+    background-position:0 0, 30px 30px, 100px 100px;
+    background-repeat:repeat;
+    animation:embersRise 2s linear infinite;
+    filter:blur(0.3px);
+  }
+
+  @keyframes embersRise{
+    from{ background-position:0 0, 30px 30px, 100px 100px; }
+    to  { background-position:0 -60px, 30px -70px, 100px -80px; }
+  }
+
+  .wrap{
+    position:relative;
+    z-index:1;
+    width:min(720px,100%);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .streak-progress{
+    width:100%;
+    padding:14px 18px;
+    border-radius:18px;
+    background:#fff;
+    border:1px solid #eef2f7;
+    box-shadow:
+      0 14px 30px -22px rgba(30,41,59,.4),
+      0 0 0 1px var(--tier-glow),
+      0 0 40px -10px var(--card-heat-glow);
+    transition:box-shadow .6s ease;
+  }
+  .streak-progress-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:.72rem;
+    font-weight:800;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:#94a3b8;
+    margin-bottom:8px;
+    gap:10px;
+  }
+  .streak-progress-head .tier-name{
+    font-size:.82rem;
+    letter-spacing:.06em;
+    background:linear-gradient(90deg, var(--tier-a), var(--tier-c));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    -webkit-text-fill-color:transparent;
+  }
+  .streak-progress-head .next-tier{
+    text-align:right;
+    color:var(--tier-c, #64748b);
+    transition:color .4s ease;
+  }
+
+  .streak-progress-track{
+    height:10px;
+    background:#e2e8f0;
+    border-radius:99px;
+    overflow:hidden;
+    position:relative;
+    box-shadow:inset 0 1px 2px rgba(30,41,59,.06);
+  }
+  .streak-progress-fill{
+    height:100%;
+    width:0%;
+    border-radius:99px;
+    background:linear-gradient(90deg, var(--tier-a), var(--tier-b));
+    box-shadow:0 0 14px -2px var(--tier-glow);
+    transition:width .5s cubic-bezier(.2,.8,.3,1), box-shadow .5s ease;
+  }
+
+  .redemption-bar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px 16px;
+    border-radius:16px;
+    background:linear-gradient(135deg,#fef3c7,#fdba74);
+    border:2px solid #fbbf24;
+    box-shadow:0 12px 26px -18px rgba(180,83,9,.9);
+    color:#92400e;
+    font-size:.85rem;
+    font-weight:800;
+    letter-spacing:.02em;
+    animation:rise .3s ease;
+  }
+  .redemption-bar[hidden]{ display:none; }
+  .redemption-bar .rb-progress{
+    margin-left:auto;
+    font-variant-numeric:tabular-nums;
+    background:rgba(255,255,255,.7);
+    padding:3px 10px;
+    border-radius:99px;
+    color:#b45309;
+  }
+  .redemption-bar .rb-quit{
+    flex:none;
+    width:28px;height:28px;
+    display:grid;place-items:center;
+    border:none;border-radius:50%;
+    background:rgba(180,83,9,.15);
+    color:#92400e;
+    font:inherit;font-weight:900;font-size:.85rem;line-height:1;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .redemption-bar .rb-quit:hover{ background:rgba(180,83,9,.3); }
+
+  body.redemption .card{
+    outline:3px solid #fbbf24;
+    outline-offset:-3px;
+  }
+
+  .card{
+    position:relative;
+    width:100%;
+    background:#fff;
+    border-radius:26px;
+    padding:clamp(20px,4vw,36px);
+    padding-bottom:calc(180px + env(safe-area-inset-bottom, 0px));
+    box-shadow:
+      0 24px 60px -28px rgba(30,41,59,.4),
+      0 0 0 1px var(--tier-glow),
+      0 0 80px -20px var(--card-heat-glow),
+      0 0 120px -30px var(--card-heat-glow);
+    transition:box-shadow .6s ease;
+  }
+
+  body.hot .card{ animation:cardHeat 1.2s ease-in-out infinite alternate; }
+  body.god .card{ animation:cardGodHeat 0.8s ease-in-out infinite alternate; }
+
+  @keyframes cardHeat{
+    from{ box-shadow:
+      0 24px 60px -28px rgba(30,41,59,.4),
+      0 0 0 2px var(--tier-a),
+      0 0 90px -10px rgba(255,80,30,.55),
+      0 0 140px -20px rgba(255,80,30,.4); }
+    to{   box-shadow:
+      0 24px 60px -28px rgba(30,41,59,.4),
+      0 0 0 2px var(--tier-b),
+      0 0 140px -5px rgba(255,120,40,.8),
+      0 0 200px -15px rgba(255,120,40,.6); }
+  }
+  @keyframes cardGodHeat{
+    from{ box-shadow:
+      0 24px 60px -28px rgba(30,41,59,.4),
+      0 0 0 3px #fbbf24,
+      0 0 110px 0px rgba(255,200,50,.8),
+      0 0 220px -20px rgba(255,80,30,.9); }
+    to{   box-shadow:
+      0 24px 60px -28px rgba(30,41,59,.4),
+      0 0 0 3px #fde047,
+      0 0 180px 10px rgba(255,220,80,1),
+      0 0 300px -10px rgba(255,60,20,1); }
+  }
+
+  .topline{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin:0 0 8px;
+  }
+  .eyebrow{
+    margin:0;
+    font-size:.72rem;
+    font-weight:800;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:#94a3b8;
+  }
+  .table-picker{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:.72rem;
+    font-weight:800;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:#94a3b8;
+  }
+  .table-picker select{
+    font:inherit;
+    font-size:.88rem;
+    font-weight:800;
+    letter-spacing:0;
+    text-transform:none;
+    padding:6px 12px;
+    border-radius:10px;
+    border:2px solid var(--indigo-line);
+    background:#fff;
+    color:#3730a3;
+    cursor:pointer;
+    box-shadow:0 2px 0 #dbe2fb;
+    transition:background .15s, transform .1s;
+  }
+  .table-picker select:hover{ background:var(--indigo-soft); }
+  .table-picker select:focus-visible{ outline:3px solid #f59e0b; outline-offset:2px; }
+  .table-picker select:disabled{ opacity:.5; cursor:not-allowed; }
+
+  h1{
+    margin:0;
+    font-size:clamp(1.9rem,6vw,2.6rem);
+    letter-spacing:-.02em;
+    color:#312e81;
+    font-variant-numeric:tabular-nums;
+  }
+  h1 .q{
+    background:linear-gradient(135deg, var(--tier-a), var(--tier-c));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    -webkit-text-fill-color:transparent;
+  }
+
+  .sub{
+    margin:6px 0 0;
+    color:#64748b;
+    font-size:.95rem;
+    font-weight:600;
+  }
+
+  .groups{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin:20px 0 24px;
+  }
+  .group{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:8px 12px;
+    border-radius:14px;
+    background:#f8fafc;
+    border:1px solid #eef2f7;
+    opacity:0;
+    transform:translateY(8px);
+    animation:rise .35s ease forwards;
+  }
+  @keyframes rise{ to{ opacity:1; transform:none; } }
+
+  .badge{
+    flex:none;
+    width:26px;
+    height:26px;
+    display:grid;
+    place-items:center;
+    border-radius:50%;
+    background:var(--indigo-soft);
+    color:var(--indigo);
+    font-size:.78rem;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+  }
+  .emojis{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    line-height:1;
+  }
+  .cell{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+  }
+  .cell .emo{
+    font-size:var(--emo-size,1.65rem);
+    line-height:1;
+    display:inline-block;
+  }
+  .cell.counted .emo{ animation:bump .25s ease; }
+  @keyframes bump{ 50%{ transform:scale(1.35) rotate(-6deg); } }
+  .cell .n{
+    height:.8rem;
+    font-size:.6rem;
+    line-height:1;
+    font-weight:800;
+    color:var(--indigo);
+    font-variant-numeric:tabular-nums;
+    opacity:0;
+    transition:opacity .2s ease;
+  }
+  .cell.counted .n{ opacity:1; }
+
+  .prompt-row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:0 0 12px;
+  }
+  .prompt{
+    margin:0;
+    font-size:1.05rem;
+    font-weight:800;
+  }
+  .tries{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:.75rem;
+    font-weight:800;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:#94a3b8;
+  }
+  .pip{
+    width:16px;height:16px;border-radius:50%;
+    background:#22c55e;
+    box-shadow:0 0 0 2px #dcfce7;
+    transition:background .25s, box-shadow .25s, transform .25s;
+  }
+  .pip.spent{
+    background:#f87171;
+    box-shadow:0 0 0 2px #fee2e2;
+    transform:scale(.85);
+  }
+
+  .choices{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    position:fixed;
+    left:0; right:0; bottom:0;
+    z-index:50;
+    padding:10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    background:rgba(255,255,255,.97);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+    border-top:1px solid #e2e8f0;
+    border-radius:18px 18px 0 0;
+    box-shadow:0 -10px 30px -12px rgba(15,23,42,.28);
+  }
+  .choices .prompt-row{
+    width:100%;
+    margin:0;
+    justify-content:space-between;
+  }
+  .choices .prompt{ margin:0; }
+  .choices .tries{ gap:6px; }
+  .choices .actions{
+    width:100%;
+    margin-top:10px;
+    gap:8px;
+    justify-content:center;
+  }
+  .choices .btn-ghost{ font-size:.85rem; padding:8px 14px; }
+  .choices-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    width:100%;
+  }
+  @media (max-width:520px){
+    .choices-grid{ grid-template-columns:repeat(2,1fr); }
+    .choice{
+      font-size:1.15rem;
+      padding:13px 4px;
+      border-radius:12px;
+      box-shadow:0 2px 0 #dbe2fb;
+    }
+    .score{ font-size:.74rem; gap:5px; }
+    .score .pill{ padding:3px 8px; }
+  }
+
+  .choice{
+    font:inherit;
+    font-size:1.4rem;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+    padding:16px 6px;
+    border-radius:16px;
+    border:2px solid var(--indigo-line);
+    background:#fff;
+    color:#3730a3;
+    cursor:pointer;
+    box-shadow:0 3px 0 #dbe2fb;
+    transition:transform .1s, box-shadow .15s, background .15s,
+               border-color .15s, opacity .25s;
+  }
+  .choice:hover:not(:disabled){ background:var(--indigo-soft); transform:translateY(-2px); }
+  .choice:active:not(:disabled){ transform:translateY(2px); box-shadow:none; }
+  .choice:focus-visible{ outline:3px solid #f59e0b; outline-offset:2px; }
+
+  .choice.correct{
+    background:#ecfdf5;
+    border-color:#10b981;
+    color:var(--green);
+    box-shadow:0 3px 0 #a7f3d0;
+    animation:pulse .4s ease;
+  }
+  .choice.reveal{
+    background:#fffbeb;
+    border-color:#f59e0b;
+    color:var(--amber);
+    box-shadow:0 3px 0 #fde68a;
+  }
+  .choice.dim{ opacity:.3; }
+  .choice.wrong{
+    border-color:#f87171;
+    background:#fef2f2;
+    color:#b91c1c;
+    animation:shake .45s ease;
+  }
+  @keyframes pulse{ 50%{ transform:scale(1.06); } }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-6px); }
+    40%{ transform:translateX(6px); }
+    60%{ transform:translateX(-4px); }
+    80%{ transform:translateX(4px); }
+  }
+
+  .feedback{
+    min-height:1.6rem;
+    margin:14px 0 0;
+    font-size:.95rem;
+    font-weight:700;
+  }
+  .feedback.ok{ color:var(--green); }
+  .feedback.no{ color:var(--red); }
+  .feedback.warn{ color:var(--amber); }
+
+  .equation{
+    display:none;
+    margin-top:12px;
+    padding:16px;
+    border-radius:14px;
+    background:#ecfdf5;
+    border:1px solid #a7f3d0;
+    text-align:center;
+    color:#065f46;
+  }
+  .equation.missed{
+    background:#fffbeb;
+    border-color:#fde68a;
+    color:#92400e;
+  }
+  .equation.show{ display:block; animation:rise .35s ease both; }
+  .equation .prod{
+    font-size:clamp(1.5rem,5vw,1.9rem);
+    font-weight:900;
+    letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .countdown-spinner{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    margin:18px auto 4px;
+    width:fit-content;
+    animation:fadeIn .25s ease;
+  }
+  .countdown-spinner[hidden]{ display:none; }
+
+  .countdown-ring{
+    position:relative;
+    width:56px;
+    height:56px;
+  }
+  .countdown-ring svg{
+    width:100%;
+    height:100%;
+    transform:rotate(-90deg);
+    display:block;
+  }
+  .spinner-track{
+    fill:none;
+    stroke:#e2e8f0;
+    stroke-width:4;
+  }
+  .spinner-arc{
+    fill:none;
+    stroke:#6366f1;
+    stroke-width:4;
+    stroke-linecap:round;
+    stroke-dasharray:113.1;
+    stroke-dashoffset:0;
+    transition:stroke-dashoffset linear;
+  }
+  .spinner-num{
+    position:absolute;
+    inset:0;
+    display:grid;
+    place-items:center;
+    font-weight:800;
+    font-size:1rem;
+    color:#4f46e5;
+    font-variant-numeric:tabular-nums;
+  }
+  .spinner-label{
+    font-size:.68rem;
+    font-weight:800;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:#94a3b8;
+  }
+
+  .actions{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+    margin-top:18px;
+  }
+  .btn-ghost{
+    font:inherit;
+    font-size:.9rem;
+    font-weight:700;
+    padding:10px 16px;
+    border-radius:12px;
+    border:2px solid var(--indigo-line);
+    background:#fff;
+    color:#3730a3;
+    cursor:pointer;
+    transition:background .15s, transform .1s, border-color .15s, opacity .15s;
+  }
+  .btn-ghost:hover{ background:var(--indigo-soft); }
+  .btn-ghost:active{ transform:translateY(2px); }
+  .btn-ghost:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-ghost:disabled:hover{ background:#fff; }
+  .btn-ghost:disabled:active{ transform:none; }
+
+  .btn-mute{
+    padding:10px 12px;
+    min-width:44px;
+    font-size:1rem;
+  }
+
+  .score{
+    margin-left:auto;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    font-size:.82rem;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+    color:#64748b;
+  }
+  .score .pill{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:4px 10px;
+    border-radius:99px;
+    background:#f1f5f9;
+    transition:background .4s ease, color .4s ease;
+  }
+  .score .pill.good{ background:#ecfdf5; color:var(--green); }
+  .score .pill.bad{ background:#fef2f2; color:var(--red); }
+  .score .pill.streak{ background:#fff7ed; color:#c2410c; }
+  .score .pill.streak.hot{
+    background:linear-gradient(90deg, var(--tier-a), var(--tier-b));
+    color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,.2);
+    animation:flame 1s ease infinite;
+  }
+  .score .pill.best{ background:#fefce8; color:#a16207; }
+  .score .pill.pts{ background:#fffbeb; color:#b45309; }
+  .score .pill.mult{
+    background:linear-gradient(90deg,#f59e0b,#f97316);
+    color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,.25);
+    animation:flame 1s ease infinite;
+  }
+  .score .pill.mult[hidden]{ display:none; }
+  @keyframes flame{
+    0%,100%{ transform:scale(1); }
+    50%{ transform:scale(1.12); }
+  }
+
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    z-index:100;
+    display:grid;
+    place-items:center;
+    padding:20px;
+    background:rgba(15,23,42,.5);
+    backdrop-filter:blur(3px);
+    animation:fadeIn .2s ease;
+  }
+  .modal-overlay[hidden]{ display:none; }
+  @keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+
+  .modal{
+    width:min(440px,100%);
+    background:#fff;
+    border-radius:22px;
+    padding:28px 26px;
+    box-shadow:0 30px 80px -20px rgba(15,23,42,.6);
+    text-align:center;
+    animation:popIn .3s cubic-bezier(.2,.9,.3,1.3);
+  }
+  @keyframes popIn{
+    from{ transform:scale(.9); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+  }
+  .modal h2{
+    margin:0 0 14px;
+    font-size:.85rem;
+    font-weight:800;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:#94a3b8;
+  }
+  .modal .btn-modal{
+    margin-top:18px;
+    font:inherit;
+    font-weight:800;
+    font-size:1rem;
+    padding:12px 26px;
+    border-radius:14px;
+    border:none;
+    cursor:pointer;
+    background:linear-gradient(135deg,#6366f1,#4f46e5);
+    color:#fff;
+    box-shadow:0 4px 0 #3730a3;
+    transition:transform .1s, box-shadow .15s;
+  }
+  .modal .btn-modal:active{ transform:translateY(3px); box-shadow:none; }
+  .modal .btn-modal[hidden]{ display:none; }
+  .modal .modal-countdown{
+    margin:14px 0 0;
+    font-size:.75rem;
+    font-weight:700;
+    color:#94a3b8;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+  }
+  .modal .modal-countdown[hidden]{ display:none; }
+
+  .modal-answer{
+    font-size:clamp(2rem,9vw,2.8rem);
+    font-weight:900;
+    line-height:1.1;
+    letter-spacing:.01em;
+    color:var(--green);
+    font-variant-numeric:tabular-nums;
+    margin:0 0 6px;
+  }
+
+  .streak-modal{
+    background:linear-gradient(165deg,#fff7ed,#fed7aa);
+    border:1px solid #fdba74;
+  }
+  .streak-modal h2{ color:#c2410c; }
+  .streak-big-emoji{
+    font-size:4.2rem;
+    line-height:1;
+    margin:6px 0 8px;
+    display:inline-block;
+    animation:flame 1s ease infinite;
+  }
+  .streak-title{
+    font-size:clamp(1.4rem,6vw,1.8rem);
+    font-weight:900;
+    letter-spacing:-.01em;
+    color:#9a3412;
+    font-variant-numeric:tabular-nums;
+  }
+  .streak-sub{
+    margin:8px 0 0;
+    font-weight:800;
+    color:#c2410c;
+    font-size:.95rem;
+  }
+  .streak-modal .btn-modal{
+    background:linear-gradient(135deg,#f97316,#ea580c);
+    box-shadow:0 4px 0 #9a3412;
+  }
+  .streak-modal .modal-countdown{ color:#c2410c; }
+
+  .streak-modal.god{
+    background:radial-gradient(circle at 50% 20%, #fef3c7, #fbbf24 40%, #dc2626 100%);
+    border:2px solid #fde047;
+    box-shadow:0 30px 80px -20px rgba(220,38,38,.6), 0 0 60px rgba(251,191,36,.5);
+  }
+  .streak-modal.god h2{ color:#7f1d1d; }
+  .streak-modal.god .streak-title{ color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.4); }
+  .streak-modal.god .streak-sub{ color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .streak-modal.god .streak-big-emoji{ animation:flame .6s ease infinite; }
+  .streak-modal.god .btn-modal{
+    background:linear-gradient(135deg,#dc2626,#7f1d1d);
+    box-shadow:0 4px 0 #450a0a;
+  }
+  .streak-modal.god .modal-countdown{ color:#fef3c7; }
+
+  .modal .btn-modal.btn-redeem,
+  .streak-modal.god .btn-modal.btn-redeem{
+    background:linear-gradient(135deg,#10b981,#059669);
+    box-shadow:0 4px 0 #065f46;
+  }
+
+  .redeem-result-emoji{
+    font-size:3.6rem;
+    line-height:1;
+    margin:4px 0 10px;
+    display:inline-block;
+    animation:flame 1.1s ease infinite;
+  }
+  .modal.success{
+    background:linear-gradient(165deg,#ecfdf5,#a7f3d0);
+    border:1px solid #6ee7b7;
+  }
+  .modal.success h2{ color:#047857; }
+  .modal.success .streak-title{ color:#065f46; }
+  .modal.success .streak-sub{ color:#047857; }
+  .modal.success .btn-modal{
+    background:linear-gradient(135deg,#10b981,#059669);
+    box-shadow:0 4px 0 #065f46;
+  }
+  .modal.fail{
+    background:linear-gradient(165deg,#fffbeb,#fde68a);
+    border:1px solid #fcd34d;
+  }
+  .modal.fail h2{ color:#b45309; }
+  .modal.fail .streak-title{ color:#92400e; }
+  .modal.fail .streak-sub{ color:#b45309; }
+  .modal.fail .btn-modal{
+    background:linear-gradient(135deg,#f59e0b,#d97706);
+    box-shadow:0 4px 0 #92400e;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="streak-progress" id="streakProgress">
+    <div class="streak-progress-head">
+      <span class="tier-name" id="tierName">Warm up</span>
+      <span class="next-tier" id="nextTier">3 more to Spark ✨</span>
+    </div>
+    <div class="streak-progress-track">
+      <div class="streak-progress-fill" id="streakBar"></div>
+    </div>
+  </div>
+
+  <div class="redemption-bar" id="redemptionBar" hidden>
+    <span class="rb-label">🩹 Redemption</span>
+    <span class="rb-progress" id="rbProgress">1 / 3</span>
+    <button type="button" class="rb-quit" id="rbQuit" aria-label="Quit redemption" title="Quit redemption">✕</button>
+  </div>
+
+  <main class="card">
+    <div class="topline">
+      <p class="eyebrow">Multiplication helper</p>
+      <label class="table-picker">
+        Times table
+        <select id="tableSel" aria-label="Times table">
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7" selected>7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+        </select>
+      </label>
+    </div>
+
+    <h1 id="qText">7 × 4 = <span class="q">?</span></h1>
+    <p class="sub" id="subText">That's 7 groups, with 4 in each group.</p>
+
+    <div class="groups" id="groups" aria-label="Groups of emoji"></div>
+
+    <div class="choices" id="choices">
+      <div class="prompt-row">
+        <p class="prompt" id="promptText">How many altogether?</p>
+        <div class="tries" id="tries" aria-label="Tries remaining"></div>
+      </div>
+      <div class="choices-grid"></div>
+      <div class="actions">
+        <button type="button" class="btn-ghost" id="newBtn">🔄 New problem</button>
+        <button type="button" class="btn-ghost" id="redeemBtn" disabled>🔒 Redemption</button>
+        <button type="button" class="btn-ghost btn-mute" id="muteBtn" aria-pressed="false"
+                aria-label="Mute sounds" title="Mute sounds">🔊</button>
+        <button type="button" class="btn-ghost btn-mute" id="resetBtn"
+                aria-label="Reset score" title="Reset saved score">🗑️</button>
+        <div class="score">
+          <span class="pill streak" id="streakPill">🔥 0</span>
+          <span class="pill best" id="bestPill">🏆 0</span>
+          <span class="pill pts" id="ptsPill">⭐ 0</span>
+          <span class="pill mult" id="multPill" hidden title="Double points for your next correct answers">⚡ ×2 · <span id="multLeft">10</span></span>
+          <span class="pill good" id="solvedPill">✅ 0</span>
+          <span class="pill bad" id="missedPill">❌ 0</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+
+    <div class="equation" id="equation">
+      <div class="prod" id="eqProd"></div>
+    </div>
+
+    <div class="countdown-spinner" id="countdownSpinner" hidden>
+      <div class="countdown-ring">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="spinner-track" cx="22" cy="22" r="18"></circle>
+          <circle class="spinner-arc" id="spinnerArc" cx="22" cy="22" r="18"></circle>
+        </svg>
+        <span class="spinner-num" id="spinnerNum">3</span>
+      </div>
+      <span class="spinner-label">Next problem</span>
+    </div>
+  </main>
+
+</div>
+
+<div class="modal-overlay" id="modalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">The correct answer is</h2>
+    <div class="modal-answer" id="modalAnswer">7 × 4 = 28</div>
+    <button type="button" class="btn-modal" id="modalContinue">Continue →</button>
+    <p class="modal-countdown">Next problem in <span id="modalCount">6</span>…</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="streakOverlay" hidden>
+  <div class="modal streak-modal" id="streakModal" role="dialog" aria-modal="true" aria-labelledby="streakTitle">
+    <h2>Streak upgrade</h2>
+    <div class="streak-big-emoji" id="streakEmoji">🔥</div>
+    <div class="streak-title" id="streakTitle">On fire 🔥</div>
+    <p class="streak-sub" id="streakSub">3 correct in a row!</p>
+    <button type="button" class="btn-modal btn-redeem" id="streakRedeem" hidden>🩹 Fix my mistakes</button>
+    <button type="button" class="btn-modal" id="streakContinue" hidden>Keep going →</button>
+    <p class="modal-countdown" id="streakCountdown" hidden>Next problem in <span id="streakCount">5</span>…</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="redeemResultOverlay" hidden>
+  <div class="modal success" id="redeemResultModal" role="dialog" aria-modal="true" aria-labelledby="redeemResultTitle">
+    <h2 id="redeemResultTitle">Redemption complete</h2>
+    <div class="redeem-result-emoji" id="redeemResultEmoji">🎉</div>
+    <div class="streak-title" id="redeemResultHeadline">Mistakes cleared!</div>
+    <p class="streak-sub" id="redeemResultSub">⚡ ×2 points for your next 10 correct answers.</p>
+    <button type="button" class="btn-modal" id="redeemResultContinue">Keep going →</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const MAX_M     = 10;
+  const MAX_TRIES = 2;
+  const MISTAKE_SECONDS = 6;
+  const STREAK_SECONDS  = 5;
+  const STORAGE_KEY     = "multiplication-helper-score-v2";
+
+  const POINTS_PER_CORRECT   = 10;
+  const REDEMPTION_BONUS     = 50;
+  const DOUBLE_ANSWERS       = 10;
+
+  const MILESTONES = [
+    3,   5,   7,   10,  13,  16,  20,  24,  28,  33,
+    38,  44,  50,  57,  64,  72,  80,  89,  98,  108,
+    118, 129, 140, 152, 164, 177, 190, 204, 219, 235
+  ];
+
+  const TIER_LABELS = [
+    "Warm up","Spark ✨","Ember 🔥","On fire 🔥","Blazing 🔥🔥",
+    "Flaming 🔥🔥","Scorching ☄️","Roaring 🐉","Inferno 🔥🔥🔥","Wildfire 🌋",
+    "Firestorm 🌪️","Molten 🌋","Volcanic ⛰️","Solar ☀️","Supernova 💥",
+    "Unstoppable ⚡","Thunder ⛈️","Plasma ⚡","Quasar ✨","Legendary 👑",
+    "Mythic 🐲","Heroic 🦸","Immortal ♾️","Dragonfire 🐲🔥","Sunstorm ☀️🔥",
+    "Galactic 🌌","Nebula 🌫️","Stellar ⭐","Transcendent 🌟","Divine 😇","God 👑✨"
+  ];
+
+  const TIER_EMOJIS = [
+    "✨","✨","🔥","🔥","🔥🔥","🔥🔥","☄️","🐉","🔥🔥🔥","🌋",
+    "🌪️","🌋","⛰️","☀️","💥","⚡","⛈️","⚡","✨","👑",
+    "🐲","🦸","♾️","🐲🔥","☀️🔥","🌌","🌫️","⭐","🌟","😇","👑✨"
+  ];
+
+  const EMOJIS = [
+    "🍎","🍊","🍋","🍇","🍓","🍒","🍑","🥝","🍌","🥕",
+    "🍪","🧁","🍭","🍕","⭐","🌟","🎈","🌻","🐟","🐞",
+    "⚽","🚗","🐥","🧊"
+  ];
+
+  const Sfx = (function () {
+    let ctx = null;
+    let muted = false;
+
+    const FIRE_URLS = [
+      "https://actions.google.com/sounds/v1/ambiences/fire.ogg",
+      "https://actions.google.com/sounds/v1/ambiences/fireplace.ogg",
+      "https://actions.google.com/sounds/v1/ambiences/campfire.ogg"
+    ];
+    let fireAudio   = null;
+    let fireReady   = false;
+    let fireLoading = false;
+    let fireIdx     = 0;
+    let fireStopTimer = null;
+    let fireFadeTimer = null;
+
+    function loadFire() {
+      if (fireReady || fireLoading) return;
+      fireLoading = true;
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.addEventListener("canplaythrough", () => {
+        fireAudio = audio; fireReady = true; fireLoading = false;
+      }, { once: true });
+      audio.addEventListener("error", () => {
+        if (fireIdx < FIRE_URLS.length) {
+          audio.src = FIRE_URLS[fireIdx++];
+          audio.load();
+        } else fireLoading = false;
+      });
+      audio.src = FIRE_URLS[fireIdx++];
+      audio.load();
+    }
+
+    function playRealFire() {
+      if (!fireReady || !fireAudio) return false;
+      try {
+        fireAudio.currentTime = 0;
+        fireAudio.volume = 0.75;
+        const p = fireAudio.play();
+        if (p && p.then) {
+          p.then(scheduleFade).catch(() => { fireReady = false; synthFire(); });
+        } else scheduleFade();
+        return true;
+      } catch (e) { fireReady = false; return false; }
+    }
+
+    function scheduleFade() {
+      clearTimeout(fireStopTimer);
+      clearTimeout(fireFadeTimer);
+      fireStopTimer = setTimeout(() => {
+        const fade = () => {
+          if (!fireAudio) return;
+          fireAudio.volume = Math.max(0, fireAudio.volume - 0.1);
+          if (fireAudio.volume > 0) fireFadeTimer = setTimeout(fade, 40);
+          else fireAudio.pause();
+        };
+        fade();
+      }, 1200);
+    }
+
+    function ensureCtx() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { ctx = new AC(); } catch (e) { return null; }
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+
+    function ding() {
+      if (muted) return;
+      const ac = ensureCtx(); if (!ac) return;
+      const now = ac.currentTime;
+      [
+        { freq: 1046.5, gain: 0.28 },
+        { freq: 1568.0, gain: 0.14 }
+      ].forEach(({ freq, gain }) => {
+        const osc = ac.createOscillator();
+        const g   = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(gain, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        osc.connect(g).connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.6);
+      });
+    }
+
+    function synthFire() {
+      if (muted) return;
+      const ac = ensureCtx(); if (!ac) return;
+      const now = ac.currentTime;
+      const dur = 1.0;
+
+      const bufLen = Math.floor(ac.sampleRate * dur);
+      const buffer = ac.createBuffer(1, bufLen, ac.sampleRate);
+      const data   = buffer.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 3.5;
+      }
+      const noiseSrc = ac.createBufferSource();
+      noiseSrc.buffer = buffer;
+      const lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(1200, now);
+      lp.frequency.exponentialRampToValueAtTime(400, now + dur);
+      const noiseGain = ac.createGain();
+      noiseGain.gain.setValueAtTime(0.0001, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.35, now + 0.08);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      noiseSrc.connect(lp).connect(noiseGain).connect(ac.destination);
+      noiseSrc.start(now); noiseSrc.stop(now + dur);
+
+      const sweepOsc = ac.createOscillator();
+      const sweepGain = ac.createGain();
+      sweepOsc.type = "sawtooth";
+      sweepOsc.frequency.setValueAtTime(90, now);
+      sweepOsc.frequency.exponentialRampToValueAtTime(220, now + 0.35);
+      sweepGain.gain.setValueAtTime(0.0001, now);
+      sweepGain.gain.exponentialRampToValueAtTime(0.12, now + 0.05);
+      sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      sweepOsc.connect(sweepGain).connect(ac.destination);
+      sweepOsc.start(now); sweepOsc.stop(now + 0.5);
+
+      for (let i = 0; i < 10; i++) {
+        const t = now + 0.05 + Math.random() * (dur - 0.25);
+        const pop = ac.createOscillator();
+        const popGain = ac.createGain();
+        pop.type = "square";
+        pop.frequency.value = 350 + Math.random() * 1400;
+        popGain.gain.setValueAtTime(0.0001, t);
+        popGain.gain.exponentialRampToValueAtTime(0.09, t + 0.004);
+        popGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+        pop.connect(popGain).connect(ac.destination);
+        pop.start(t); pop.stop(t + 0.07);
+      }
+    }
+
+    function fire() {
+      if (muted) return;
+      if (!fireReady) { loadFire(); synthFire(); return; }
+      if (!playRealFire()) synthFire();
+    }
+
+    function setMuted(v) {
+      muted = !!v;
+      if (muted && fireAudio) { try { fireAudio.pause(); } catch (e) {} }
+    }
+    function isMuted() { return muted; }
+    function unlock()  { ensureCtx(); loadFire(); }
+
+    return { ding, fire, setMuted, isMuted, unlock };
+  })();
+
+  const qTextEl    = document.getElementById("qText");
+  const subTextEl  = document.getElementById("subText");
+  const groupsEl   = document.getElementById("groups");
+  const choicesEl  = document.getElementById("choices");
+  const triesEl    = document.getElementById("tries");
+  const promptTextEl = document.getElementById("promptText");
+  const feedbackEl = document.getElementById("feedback");
+  const equationEl = document.getElementById("equation");
+  const eqProdEl   = document.getElementById("eqProd");
+  const newBtn     = document.getElementById("newBtn");
+  const redeemBtn  = document.getElementById("redeemBtn");
+  const muteBtn    = document.getElementById("muteBtn");
+  const resetBtn   = document.getElementById("resetBtn");
+  const tableSel   = document.getElementById("tableSel");
+
+  const streakPill = document.getElementById("streakPill");
+  const bestPill   = document.getElementById("bestPill");
+  const solvedPill = document.getElementById("solvedPill");
+  const missedPill = document.getElementById("missedPill");
+  const ptsPill    = document.getElementById("ptsPill");
+  const multPill   = document.getElementById("multPill");
+  const multLeftEl = document.getElementById("multLeft");
+
+  const streakProgressEl = document.getElementById("streakProgress");
+  const tierNameEl       = document.getElementById("tierName");
+  const nextTierEl       = document.getElementById("nextTier");
+  const streakBarEl      = document.getElementById("streakBar");
+
+  const redemptionBar = document.getElementById("redemptionBar");
+  const rbProgress    = document.getElementById("rbProgress");
+  const rbQuit        = document.getElementById("rbQuit");
+
+  const spinnerWrap = document.getElementById("countdownSpinner");
+  const spinnerArc  = document.getElementById("spinnerArc");
+  const spinnerNum  = document.getElementById("spinnerNum");
+
+  const modalOverlay  = document.getElementById("modalOverlay");
+  const modalAnswer   = document.getElementById("modalAnswer");
+  const modalCountEl  = document.getElementById("modalCount");
+  const modalContinue = document.getElementById("modalContinue");
+
+  const streakOverlay   = document.getElementById("streakOverlay");
+  const streakModal     = document.getElementById("streakModal");
+  const streakEmojiEl   = document.getElementById("streakEmoji");
+  const streakTitleEl   = document.getElementById("streakTitle");
+  const streakSubEl     = document.getElementById("streakSub");
+  const streakCountEl   = document.getElementById("streakCount");
+  const streakCountdown = document.getElementById("streakCountdown");
+  const streakRedeemBtn = document.getElementById("streakRedeem");
+  const streakContinue  = document.getElementById("streakContinue");
+
+  const redeemResultOverlay  = document.getElementById("redeemResultOverlay");
+  const redeemResultModal    = document.getElementById("redeemResultModal");
+  const redeemResultTitle    = document.getElementById("redeemResultTitle");
+  const redeemResultEmoji    = document.getElementById("redeemResultEmoji");
+  const redeemResultHeadline = document.getElementById("redeemResultHeadline");
+  const redeemResultSub      = document.getElementById("redeemResultSub");
+  const redeemResultContinue = document.getElementById("redeemResultContinue");
+
+  let table          = 7;
+  let selectedTable  = 7;
+  let multiplier     = 4;
+  let emoji          = "🍎";
+  let total          = 28;
+  let triesLeft      = MAX_TRIES;
+  let solved         = false;
+  let missed         = false;
+  let roundHadMistake = false;
+
+  let solvedCount    = 0;
+  let missedCount    = 0;
+  let streak         = 0;
+  let bestStreak     = 0;
+  let lastMultiplier = null;
+
+  let points             = 0;
+  let doubleLeft         = 0;
+  let mistakes           = [];
+  let redemptionUnlocked = false;
+
+  let redemptionActive = false;
+  let redemptionQueue  = [];
+  let redemptionIndex  = 0;
+
+  let advanceTimer       = null;
+  let mistakeTimer       = null;
+  let mistakeSecondsLeft = MISTAKE_SECONDS;
+
+  let streakTimer        = null;
+  let streakSecondsLeft  = STREAK_SECONDS;
+
+  let spinnerInterval    = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      return (s && typeof s === "object") ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        streak, bestStreak, solvedCount, missedCount,
+        table: selectedTable, muted: Sfx.isMuted(),
+        points, doubleLeft, mistakes, redemptionUnlocked
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  const shuffle = arr => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  const SPINNER_CIRC = 2 * Math.PI * 18;
+
+  function showSpinner(durationMs) {
+    const seconds = Math.max(1, Math.ceil(durationMs / 1000));
+    spinnerNum.textContent = seconds;
+    spinnerWrap.hidden = false;
+    spinnerArc.style.transition = "none";
+    spinnerArc.style.strokeDashoffset = "0";
+    void spinnerArc.getBoundingClientRect();
+    spinnerArc.style.transition = "stroke-dashoffset " + durationMs + "ms linear";
+    spinnerArc.style.strokeDashoffset = String(SPINNER_CIRC);
+    clearInterval(spinnerInterval);
+    let remaining = seconds;
+    spinnerInterval = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) { clearInterval(spinnerInterval); spinnerInterval = null; }
+      else spinnerNum.textContent = remaining;
+    }, 1000);
+  }
+
+  function hideSpinner() {
+    clearInterval(spinnerInterval);
+    spinnerInterval = null;
+    spinnerWrap.hidden = true;
+  }
+
+  function clearTimers() {
+    if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+    if (mistakeTimer) { clearInterval(mistakeTimer); mistakeTimer = null; }
+    if (streakTimer)  { clearInterval(streakTimer);  streakTimer  = null; }
+    hideSpinner();
+  }
+
+  function nextMultiplier() {
+    const choices = [];
+    for (let m = 1; m <= MAX_M; m++) {
+      if (m !== lastMultiplier) choices.push(m);
+    }
+    return pick(choices.length ? choices : [1]);
+  }
+
+  function makeOptions(answer) {
+    const pool = shuffle([answer + 1, answer - 1, answer + table, answer - table, answer + 2]);
+    const opts = new Set([answer]);
+    for (const v of pool) {
+      if (opts.size === 4) break;
+      if (v > 0) opts.add(v);
+    }
+    let k = 3;
+    while (opts.size < 4) { opts.add(answer + table + k); k++; }
+    return shuffle([...opts]);
+  }
+
+  function tierIndexFor(s) {
+    let idx = 0;
+    for (let i = 0; i < MILESTONES.length; i++) {
+      if (s >= MILESTONES[i]) idx = i + 1;
+      else break;
+    }
+    return idx;
+  }
+
+  /* Any wrong attempt pushes a fresh entry onto the mistake list.
+     Duplicates are intentional — repeated slips weigh more. */
+  function addMistake(t, m, ans) {
+    mistakes.push({ table: t, multiplier: m, answer: ans });
+  }
+
+  function paletteFor(idx) {
+    const v = {};
+
+    if (idx <= 0) {
+      v["--bg-top"] = "#eef2ff";
+      v["--bg-bottom"] = "#f8fafc";
+      v["--flame-opacity"] = "0";
+      v["--ember-opacity"] = "0";
+      v["--flame-flicker-speed"] = "3.2s";
+      v["--flame-1"] = "transparent";
+      v["--flame-2"] = "transparent";
+      v["--flame-3"] = "transparent";
+      v["--flame-4"] = "transparent";
+      v["--ember-color"] = "transparent";
+      v["--card-heat-glow"] = "rgba(99,102,241,0)";
+      v["--tier-a"] = "#a5b4fc";
+      v["--tier-b"] = "#6366f1";
+      v["--tier-c"] = "#4338ca";
+      v["--tier-glow"] = "rgba(99,102,241,0)";
+      return v;
+    }
+
+    if (idx >= 30) {
+      v["--bg-top"] = "#0b0116";
+      v["--bg-bottom"] = "#000000";
+      v["--flame-opacity"] = "1";
+      v["--ember-opacity"] = "1";
+      v["--flame-flicker-speed"] = "0.55s";
+      v["--flame-1"] = "hsla(48, 100%, 62%, 1)";
+      v["--flame-2"] = "hsla(320, 100%, 60%, 0.95)";
+      v["--flame-3"] = "hsla(190, 100%, 60%, 0.92)";
+      v["--flame-4"] = "hsla(55, 100%, 88%, 1)";
+      v["--ember-color"] = "hsla(50, 100%, 72%, 1)";
+      v["--card-heat-glow"] = "hsla(45, 100%, 55%, 0.75)";
+      v["--tier-a"] = "#fde047";
+      v["--tier-b"] = "#f472b6";
+      v["--tier-c"] = "#a78bfa";
+      v["--tier-glow"] = "hsla(320, 100%, 65%, 0.45)";
+      return v;
+    }
+
+    if (idx >= 25) {
+      const q   = (idx - 25) / 4;
+      const hue = 320 - 100 * q;
+      v["--bg-top"] = "hsl(" + hue + ", 60%, " + (9 - 5 * q).toFixed(1) + "%)";
+      v["--bg-bottom"] = "hsl(" + hue + ", 80%, 2%)";
+      v["--flame-opacity"] = "1";
+      v["--ember-opacity"] = "1";
+      v["--flame-flicker-speed"] = (0.9 - 0.3 * q).toFixed(2) + "s";
+      v["--flame-1"] = "hsla(" + (hue + 25) + ", 100%, 66%, 0.95)";
+      v["--flame-2"] = "hsla(" + hue + ", 100%, 58%, 0.92)";
+      v["--flame-3"] = "hsla(" + (hue - 25) + ", 100%, 55%, 0.88)";
+      v["--flame-4"] = "hsla(" + (hue + 45) + ", 100%, 80%, 0.92)";
+      v["--ember-color"] = "hsla(" + (hue + 20) + ", 100%, 72%, 1)";
+      v["--card-heat-glow"] = "hsla(" + hue + ", 100%, 60%, 0.6)";
+      v["--tier-a"] = "hsl(" + (hue + 20) + ", 100%, 78%)";
+      v["--tier-b"] = "hsl(" + hue + ", 95%, 64%)";
+      v["--tier-c"] = "hsl(" + (hue - 10) + ", 90%, 42%)";
+      v["--tier-glow"] = "hsla(" + hue + ", 100%, 62%, 0.45)";
+      return v;
+    }
+
+    const q   = (idx - 1) / 23;
+    const hue = 38 - 30 * q;
+    v["--bg-top"] = "hsl(" + (hue + 10) + ", 100%, " + (96 - 92 * q).toFixed(1) + "%)";
+    v["--bg-bottom"] = "hsl(" + hue + ", 100%, " + (98 - 96 * q).toFixed(1) + "%)";
+    v["--flame-opacity"] = (0.30 + 0.70 * q).toFixed(2);
+    v["--ember-opacity"] = (0.15 + 0.80 * q).toFixed(2);
+    v["--flame-flicker-speed"] = (2.6 - 1.8 * q).toFixed(2) + "s";
+    v["--flame-1"] = "hsla(" + (hue + 16) + ", 100%, 64%, " + (0.35 + 0.55 * q).toFixed(2) + ")";
+    v["--flame-2"] = "hsla(" + hue + ", 100%, 54%, " + (0.30 + 0.55 * q).toFixed(2) + ")";
+    v["--flame-3"] = "hsla(" + (hue - 6) + ", 95%, 48%, " + (0.28 + 0.50 * q).toFixed(2) + ")";
+    v["--flame-4"] = "hsla(" + (hue + 26) + ", 100%, 70%, " + (0.38 + 0.45 * q).toFixed(2) + ")";
+    v["--ember-color"] = "hsla(" + (hue + 14) + ", 100%, 62%, " + (0.60 + 0.40 * q).toFixed(2) + ")";
+    v["--card-heat-glow"] = "hsla(" + hue + ", 100%, 52%, " + (0.12 + 0.42 * q).toFixed(2) + ")";
+    v["--tier-a"] = "hsl(" + (hue + 8) + ", 95%, 70%)";
+    v["--tier-b"] = "hsl(" + hue + ", 90%, 54%)";
+    v["--tier-c"] = "hsl(" + hue + ", 88%, 32%)";
+    v["--tier-glow"] = "hsla(" + hue + ", 95%, 55%, " + (0.12 + 0.35 * q).toFixed(2) + ")";
+    return v;
+  }
+
+  function applyTierTheme(idx) {
+    const vars = paletteFor(idx);
+    for (const key in vars) {
+      document.body.style.setProperty(key, vars[key]);
+    }
+    document.body.classList.toggle("hot", idx >= 18 && idx < 30);
+    document.body.classList.toggle("god", idx >= 30);
+  }
+
+  function updateScore() {
+    streakPill.textContent = "🔥 " + streak;
+    bestPill.textContent   = "🏆 " + bestStreak;
+    solvedPill.textContent = "✅ " + solvedCount;
+    missedPill.textContent = "❌ " + missedCount;
+    ptsPill.textContent    = "⭐ " + points;
+    streakPill.classList.toggle("hot", streak >= 3);
+
+    if (doubleLeft > 0) {
+      multPill.hidden = false;
+      multLeftEl.textContent = doubleLeft;
+    } else {
+      multPill.hidden = true;
+    }
+
+    updateStreakBar();
+    updateRedeemButton();
+    saveState();
+  }
+
+  function updateRedeemButton() {
+    if (redemptionActive) {
+      redeemBtn.textContent = "🩹 Redemption…";
+      redeemBtn.disabled = true;
+      redeemBtn.title = "Redemption in progress";
+      return;
+    }
+    if (!redemptionUnlocked) {
+      redeemBtn.textContent = "🔒 Redemption";
+      redeemBtn.disabled = true;
+      redeemBtn.title = "Unlocks at your next tier upgrade";
+      return;
+    }
+    if (mistakes.length === 0) {
+      redeemBtn.textContent = "🩹 Redemption (0)";
+      redeemBtn.disabled = true;
+      redeemBtn.title = "No mistakes to fix — nice!";
+      return;
+    }
+    redeemBtn.textContent = "🩹 Redemption (" + mistakes.length + ")";
+    redeemBtn.disabled = false;
+    redeemBtn.title = "Fix your past mistakes to earn x2 points";
+  }
+
+  function updateStreakBar() {
+    const idx = tierIndexFor(streak);
+    let prev = 0;
+    let next = MILESTONES[0];
+
+    if (idx > 0) {
+      prev = MILESTONES[idx - 1];
+      next = (idx < MILESTONES.length) ? MILESTONES[idx] : null;
+    }
+
+    tierNameEl.textContent = TIER_LABELS[idx];
+    applyTierTheme(idx);
+
+    if (next === null) {
+      streakBarEl.style.width = "100%";
+      nextTierEl.textContent  = "Max tier reached! 👑";
+      return;
+    }
+
+    const span = next - prev;
+    const frac = span > 0
+      ? Math.max(0, Math.min(1, (streak - prev) / span))
+      : 0;
+
+    streakBarEl.style.width = (frac * 100) + "%";
+
+    const remaining = next - streak;
+    nextTierEl.textContent = remaining + " more to " + TIER_LABELS[idx + 1];
+  }
+
+  function renderTries() {
+    triesEl.innerHTML = "";
+    const label = document.createElement("span");
+    label.textContent = "Tries";
+    triesEl.appendChild(label);
+
+    for (let i = 0; i < MAX_TRIES; i++) {
+      const pip = document.createElement("span");
+      pip.className = "pip" + (i < triesLeft ? "" : " spent");
+      triesEl.appendChild(pip);
+    }
+  }
+
+  function buildGroups() {
+    groupsEl.innerHTML = "";
+
+    const size = multiplier >= 9 ? "1.25rem"
+               : multiplier >= 6 ? "1.4rem"
+               : multiplier >= 3 ? "1.55rem"
+               : "1.65rem";
+    groupsEl.style.setProperty("--emo-size", size);
+
+    let n = 1;
+    for (let g = 1; g <= table; g++) {
+      const row = document.createElement("div");
+      row.className = "group";
+      row.style.animationDelay = (g - 1) * 60 + "ms";
+
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = g;
+
+      const emojis = document.createElement("div");
+      emojis.className = "emojis";
+
+      for (let i = 0; i < multiplier; i++) {
+        const cell = document.createElement("span");
+        cell.className = "cell";
+
+        const emo = document.createElement("span");
+        emo.className = "emo";
+        emo.textContent = emoji;
+
+        const num = document.createElement("span");
+        num.className = "n";
+        num.textContent = n++;
+
+        cell.append(emo, num);
+        emojis.appendChild(cell);
+      }
+
+      row.append(badge, emojis);
+      groupsEl.appendChild(row);
+    }
+  }
+
+  function buildChoices() {
+    let grid = choicesEl.querySelector(".choices-grid");
+    if (!grid) {
+      grid = document.createElement("div");
+      grid.className = "choices-grid";
+      choicesEl.appendChild(grid);
+    }
+    grid.innerHTML = "";
+    makeOptions(total).forEach(value => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = value;
+      btn.dataset.value = String(value);
+      btn.addEventListener("click", () => handleAnswer(btn, value));
+      grid.appendChild(btn);
+    });
+  }
+
+  function countCells() {
+    const cells = groupsEl.querySelectorAll(".cell");
+    const delay = total > 40 ? 35 : 60;
+    cells.forEach((cell, i) => {
+      setTimeout(() => cell.classList.add("counted"), i * delay);
+    });
+  }
+
+  function startRedemption() {
+    if (redemptionActive || !redemptionUnlocked || mistakes.length === 0) return;
+
+    clearTimers();
+    closeMistakeModal();
+    closeStreakModal();
+    redeemResultOverlay.hidden = true;
+
+    redemptionActive = true;
+    redemptionQueue  = shuffle(mistakes.map(m => ({ table: m.table, multiplier: m.multiplier, answer: m.answer })));
+    redemptionIndex  = 0;
+
+    redemptionBar.hidden = false;
+    document.body.classList.add("redemption");
+    newBtn.disabled = true;
+    tableSel.disabled = true;
+    updateRedeemButton();
+
+    loadRedemptionQuestion();
+  }
+
+  function loadRedemptionQuestion() {
+    clearTimers();
+    if (!redemptionActive) return;
+
+    if (redemptionIndex >= redemptionQueue.length) {
+      succeedRedemption();
+      return;
+    }
+
+    const item = redemptionQueue[redemptionIndex];
+    table      = item.table;
+    multiplier = item.multiplier;
+    total      = item.answer;
+    triesLeft  = MAX_TRIES;
+
+    solved = false;
+    missed = false;
+    roundHadMistake = false;
+
+    feedbackEl.className = "feedback";
+    feedbackEl.textContent = "";
+    equationEl.classList.remove("show", "missed");
+
+    qTextEl.innerHTML = table + " × " + multiplier + " = <span class=\"q\">?</span>";
+    subTextEl.textContent = "Fix this one to clear your mistakes.";
+    promptTextEl.textContent = "Fix this one!";
+
+    rbProgress.textContent = (redemptionIndex + 1) + " / " + redemptionQueue.length;
+
+    buildGroups();
+    buildChoices();
+    renderTries();
+  }
+
+  function finishRedemptionRound(winningBtn, didWin) {
+    clearTimers();
+
+    choicesEl.querySelectorAll(".choice").forEach(c => {
+      c.disabled = true;
+      if (c !== winningBtn) c.classList.add("dim");
+    });
+
+    equationEl.classList.add("show");
+    eqProdEl.textContent = table + " × " + multiplier + " = " + total;
+
+    if (didWin) {
+      points += POINTS_PER_CORRECT;
+      Sfx.ding();
+
+      winningBtn.classList.add("correct");
+      feedbackEl.className = "feedback ok";
+      feedbackEl.textContent = "✅ Correct! ⭐+" + POINTS_PER_CORRECT;
+      equationEl.classList.remove("missed");
+
+      countCells();
+      updateScore();
+
+      redemptionIndex++;
+      advanceTimer = setTimeout(loadRedemptionQuestion, 1200);
+    } else {
+      /* The mistake was already pushed onto the list in handleAnswer. */
+      winningBtn.classList.add("reveal");
+      feedbackEl.className = "feedback no";
+      feedbackEl.textContent = "❌ Not this time — that mistake is back on the list.";
+      equationEl.classList.add("missed");
+
+      countCells();
+      updateScore();
+
+      advanceTimer = setTimeout(() => endRedemption(false), 2000);
+    }
+  }
+
+  function succeedRedemption() {
+    clearTimers();
+    redemptionActive = false;
+    document.body.classList.remove("redemption");
+    redemptionBar.hidden = true;
+    newBtn.disabled = false;
+    tableSel.disabled = false;
+
+    mistakes   = [];
+    doubleLeft = DOUBLE_ANSWERS;
+    points    += REDEMPTION_BONUS;
+
+    Sfx.fire();
+    updateScore();
+    showRedemptionResult(true);
+  }
+
+  function endRedemption(success) {
+    if (!success) {
+      clearTimers();
+      redemptionActive = false;
+      document.body.classList.remove("redemption");
+      redemptionBar.hidden = true;
+      newBtn.disabled = false;
+      tableSel.disabled = false;
+    }
+
+    updateScore();
+
+    if (success) succeedRedemption();
+    else showRedemptionResult(false);
+  }
+
+  function showRedemptionResult(success) {
+    redeemResultModal.classList.toggle("success", success);
+    redeemResultModal.classList.toggle("fail", !success);
+    redeemResultTitle.textContent    = success ? "Redemption complete" : "Redemption ended";
+    redeemResultEmoji.textContent    = success ? "🎉" : "🩹";
+    redeemResultHeadline.textContent = success ? "Mistakes cleared!" : "No harm done";
+    redeemResultSub.textContent      = success
+      ? "⭐ +" + REDEMPTION_BONUS + " bonus · ⚡ ×2 points for your next " + DOUBLE_ANSWERS + " correct answers."
+      : "Your mistakes stay on the list — and the ones you missed are back on it too.";
+
+    redeemResultOverlay.hidden = false;
+    redeemResultContinue.focus({ preventScroll: true });
+  }
+
+  function finishRound(winningBtn, didWin) {
+    if (redemptionActive) { finishRedemptionRound(winningBtn, didWin); return; }
+
+    solved = didWin;
+    missed = !didWin;
+
+    choicesEl.querySelectorAll(".choice").forEach(c => {
+      c.disabled = true;
+      if (c !== winningBtn) c.classList.add("dim");
+    });
+
+    let upgradedTier = null;
+    let gain = 0;
+
+    if (didWin) {
+      const oldTier = tierIndexFor(streak);
+      streak++;
+      if (streak > bestStreak) bestStreak = streak;
+      solvedCount++;
+      const newTier = tierIndexFor(streak);
+      if (newTier > oldTier) {
+        upgradedTier = newTier;
+        redemptionUnlocked = true;
+      }
+
+      gain = POINTS_PER_CORRECT;
+      if (doubleLeft > 0) { gain *= 2; doubleLeft--; }
+      points += gain;
+
+      Sfx.ding();
+      if (upgradedTier) Sfx.fire();
+
+      winningBtn.classList.add("correct");
+      feedbackEl.className = "feedback ok";
+      const tierMsg = upgradedTier
+        ? " " + TIER_LABELS[upgradedTier] + "!"
+        : (streak >= 2 ? " 🔥 " + streak + " in a row!" : "");
+      const logNote = roundHadMistake ? "  · 📝 logged" : "";
+      feedbackEl.textContent =
+        "✅ Yes!" + tierMsg + " " + table + " × " + multiplier + " = " + total + "  ⭐+" + gain + logNote;
+      equationEl.classList.remove("missed");
+    } else {
+      streak = 0;
+      missedCount++;
+      /* Mistakes were already pushed in handleAnswer for each wrong attempt. */
+      winningBtn.classList.add("reveal");
+      feedbackEl.className = "feedback no";
+      feedbackEl.textContent = "❌ Out of tries.";
+      equationEl.classList.add("missed");
+    }
+
+    updateScore();
+
+    eqProdEl.textContent = table + " × " + multiplier + " = " + total;
+    equationEl.classList.add("show");
+
+    countCells();
+    clearTimers();
+
+    if (didWin) {
+      if (upgradedTier) {
+        advanceTimer = setTimeout(() => openStreakModal(upgradedTier), 1000);
+      } else {
+        const delay = Math.min(4600, Math.max(1800, total * 55 + 900));
+        showSpinner(delay);
+        advanceTimer = setTimeout(newProblem, delay);
+      }
+    } else {
+      openMistakeModal();
+    }
+  }
+
+  function openMistakeModal() {
+    hideSpinner();
+    modalAnswer.textContent = table + " × " + multiplier + " = " + total;
+    mistakeSecondsLeft = MISTAKE_SECONDS;
+    modalCountEl.textContent = mistakeSecondsLeft;
+    modalOverlay.hidden = false;
+    modalContinue.focus({ preventScroll: true });
+    clearTimers();
+    mistakeTimer = setInterval(() => {
+      mistakeSecondsLeft--;
+      modalCountEl.textContent = Math.max(mistakeSecondsLeft, 0);
+      if (mistakeSecondsLeft <= 0) newProblem();
+    }, 1000);
+  }
+
+  function closeMistakeModal() { modalOverlay.hidden = true; }
+
+  function openStreakModal(tierIdx) {
+    hideSpinner();
+    streakEmojiEl.textContent = TIER_EMOJIS[tierIdx] || "🔥";
+    streakTitleEl.textContent = TIER_LABELS[tierIdx];
+    streakSubEl.textContent   = streak + " correct in a row!";
+    streakModal.classList.toggle("god", tierIdx >= 30);
+    streakOverlay.hidden = false;
+    clearTimers();
+
+    // Force redemption after every tier upgrade - no skip option
+    const canRedeem = mistakes.length > 0;
+
+    if (canRedeem) {
+      // Hide the continue button and countdown - redemption is mandatory
+      streakRedeemBtn.hidden = true;
+      streakContinue.hidden = true;
+      streakCountdown.hidden = true;
+
+      // Show a message that redemption is starting
+      streakSubEl.textContent = "🩹 Fixing " + mistakes.length + " mistake" + (mistakes.length === 1 ? "" : "s") + " to advance...";
+
+      // Auto-start redemption after a brief moment
+      setTimeout(() => {
+        streakOverlay.hidden = true;
+        startRedemption();
+      }, 1500);
+    } else {
+      // No mistakes to fix - just show brief celebration then continue
+      streakRedeemBtn.hidden = true;
+      streakContinue.hidden = true;
+      streakCountdown.hidden = true;
+      streakSubEl.textContent = "No mistakes to fix! 🎉";
+
+      setTimeout(() => {
+        streakOverlay.hidden = true;
+        newProblem();
+      }, 1500);
+    }
+  }
+
+  function closeStreakModal() { streakOverlay.hidden = true; }
+
+  function handleAnswer(btn, value) {
+    if (solved || missed) return;
+    Sfx.unlock();
+
+    if (value === total) {
+      finishRound(btn, true);
+      return;
+    }
+
+    /* Any wrong attempt is logged immediately — even if the next try is correct. */
+    addMistake(table, multiplier, total);
+    roundHadMistake = true;
+
+    triesLeft--;
+    renderTries();
+
+    btn.classList.remove("wrong");
+    void btn.offsetWidth;
+    btn.classList.add("wrong");
+    setTimeout(() => btn.classList.remove("wrong"), 500);
+
+    if (triesLeft <= 0) {
+      const rightBtn = [...choicesEl.querySelector(".choices-grid").children]
+        .find(c => Number(c.dataset.value) === total);
+      finishRound(rightBtn, false);
+      return;
+    }
+
+    updateScore();  /* refresh redemption count + persist immediately */
+
+    feedbackEl.className = "feedback warn";
+    feedbackEl.textContent = redemptionActive
+      ? "Not quite — 1 try left. 📝 Back on your mistake list."
+      : "Not quite — 1 try left. 📝 Added to your mistake list.";
+  }
+
+  function newProblem() {
+    clearTimers();
+    closeMistakeModal();
+    closeStreakModal();
+    redeemResultOverlay.hidden = true;
+
+    if (redemptionActive) {
+      redemptionActive = false;
+      document.body.classList.remove("redemption");
+      redemptionBar.hidden = true;
+    }
+    newBtn.disabled = false;
+    tableSel.disabled = false;
+
+    table = selectedTable;
+    multiplier = nextMultiplier();
+    lastMultiplier = multiplier;
+    total = table * multiplier;
+    triesLeft = MAX_TRIES;
+
+    let nextEmoji = emoji;
+    while (nextEmoji === emoji) nextEmoji = pick(EMOJIS);
+    emoji = nextEmoji;
+
+    solved = false;
+    missed = false;
+    roundHadMistake = false;
+    feedbackEl.className = "feedback";
+    feedbackEl.textContent = "";
+    equationEl.classList.remove("show", "missed");
+
+    qTextEl.innerHTML = table + " × " + multiplier + " = <span class=\"q\">?</span>";
+    subTextEl.textContent =
+      "That's " + table + " groups, with " + multiplier + " in each group.";
+    promptTextEl.textContent = "How many altogether?";
+
+    buildGroups();
+    buildChoices();
+    renderTries();
+    updateRedeemButton();
+  }
+
+  function syncMuteButton() {
+    const muted = Sfx.isMuted();
+    muteBtn.textContent = muted ? "🔇" : "🔊";
+    muteBtn.setAttribute("aria-pressed", String(muted));
+    muteBtn.setAttribute("aria-label", muted ? "Unmute sounds" : "Mute sounds");
+    muteBtn.title = muted ? "Unmute sounds" : "Mute sounds";
+  }
+
+  newBtn.addEventListener("click", () => {
+    if (redemptionActive) return;
+    newProblem();
+  });
+
+  modalContinue.addEventListener("click", newProblem);
+  streakContinue.addEventListener("click", newProblem);
+  redeemResultContinue.addEventListener("click", newProblem);
+
+  redeemBtn.addEventListener("click", () => {
+    Sfx.unlock();
+    startRedemption();
+  });
+
+  streakRedeemBtn.addEventListener("click", () => {
+    streakOverlay.hidden = true;
+    startRedemption();
+  });
+
+  rbQuit.addEventListener("click", () => {
+    if (!redemptionActive) return;
+    endRedemption(false);
+  });
+
+  tableSel.addEventListener("change", () => {
+    const v = parseInt(tableSel.value, 10);
+    if (!Number.isFinite(v) || v < 2 || v > 9) return;
+    selectedTable = v;
+    table = v;
+    newProblem();
+    saveState();
+  });
+
+  muteBtn.addEventListener("click", () => {
+    const next = !Sfx.isMuted();
+    Sfx.setMuted(next);
+    syncMuteButton();
+    saveState();
+    if (!next) Sfx.unlock();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    if (redemptionActive) return;
+    if (!window.confirm("Reset your streak and score? This can't be undone.")) return;
+    streak = 0;
+    bestStreak = 0;
+    solvedCount = 0;
+    missedCount = 0;
+    points = 0;
+    doubleLeft = 0;
+    mistakes = [];
+    redemptionUnlocked = false;
+    updateScore();
+    newProblem();
+  });
+
+  const unlockOnce = () => { Sfx.unlock(); document.removeEventListener("pointerdown", unlockOnce); };
+  document.addEventListener("pointerdown", unlockOnce, { once: true });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== "Escape") return;
+    if (redemptionActive) return;
+    if (!modalOverlay.hidden || !streakOverlay.hidden || !redeemResultOverlay.hidden) {
+      e.preventDefault();
+      newProblem();
+    }
+  });
+
+  const saved = loadState();
+  if (saved) {
+    if (typeof saved.streak === "number" && isFinite(saved.streak)) {
+      streak = Math.max(0, Math.floor(saved.streak));
+    }
+    if (typeof saved.bestStreak === "number" && isFinite(saved.bestStreak)) {
+      bestStreak = Math.max(0, Math.floor(saved.bestStreak));
+    }
+    if (typeof saved.solvedCount === "number" && isFinite(saved.solvedCount)) {
+      solvedCount = Math.max(0, Math.floor(saved.solvedCount));
+    }
+    if (typeof saved.missedCount === "number" && isFinite(saved.missedCount)) {
+      missedCount = Math.max(0, Math.floor(saved.missedCount));
+    }
+    if (typeof saved.points === "number" && isFinite(saved.points)) {
+      points = Math.max(0, Math.floor(saved.points));
+    }
+    if (typeof saved.doubleLeft === "number" && isFinite(saved.doubleLeft)) {
+      doubleLeft = Math.max(0, Math.floor(saved.doubleLeft));
+    }
+    if (Array.isArray(saved.mistakes)) {
+      mistakes = saved.mistakes
+        .filter(m => m && typeof m === "object" &&
+                     typeof m.table === "number" && isFinite(m.table) &&
+                     typeof m.multiplier === "number" && isFinite(m.multiplier) &&
+                     typeof m.answer === "number" && isFinite(m.answer))
+        .map(m => ({ table: m.table, multiplier: m.multiplier, answer: m.answer }));
+    }
+    redemptionUnlocked = !!saved.redemptionUnlocked;
+    if (typeof saved.table === "number" && saved.table >= 2 && saved.table <= 9) {
+      selectedTable = saved.table;
+      table = saved.table;
+      tableSel.value = String(selectedTable);
+    }
+    if (saved.muted) {
+      Sfx.setMuted(true);
+      syncMuteButton();
+    }
+  }
+  if (bestStreak < streak) bestStreak = streak;
+
+  updateScore();
+  newProblem();
+})();
+</script>
+</body>
+</html>
